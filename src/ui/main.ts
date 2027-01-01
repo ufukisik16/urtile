@@ -14,8 +14,9 @@ import { licenceLinks, samples } from './samples.ts'
 import type { Sample } from './samples.ts'
 import { Saving } from './save.ts'
 import { Stage } from './stage.ts'
+import type { Scene } from './stage.ts'
 
-type State = 'loading' | 'ready' | 'place' | 'run' | 'done' | 'sorry'
+type State = 'loading' | 'ready' | 'place' | 'adjust' | 'run' | 'done' | 'sorry'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const app = $('app'), stage = new Stage($('stage')), live = $('live')
@@ -34,17 +35,23 @@ let result: { tile: HTMLCanvasElement; pieces: Piece[]; used: number[]; wear: We
 let asked = 0
 
 /** Where the keyboard goes when the button that was pressed disappears. */
-const NEXT: Record<State, string> = { loading: 'go', ready: 'go', place: 'square', run: 'stop', done: 'wipe', sorry: 'retry' }
+const NEXT: Record<State, string> = { loading: 'go', ready: 'go', place: 'square', adjust: 'go', run: 'stop', done: 'wipe', sorry: 'retry' }
+
+const now = () => app.dataset.state as State
 
 function enter(state: State) {
   app.dataset.state = state
+  $('back').hidden = !trail.length
+  $('back-to').textContent = trail.at(-1)?.state === 'done' ? 'Back to the result' : 'Back'
   const held = document.activeElement
   document.querySelectorAll<HTMLElement>('[data-when]').forEach((el) => { el.hidden = !el.dataset.when!.split(' ').includes(state) })
   // On a phone the photo may have been scrolled away. From here on it is where things happen.
   // Not a smooth scroll: buttons that come and go would cut it short. And a moment later, when they have.
   if (state !== 'loading') requestAnimationFrame(() => { if ($('stage').getBoundingClientRect().top < 0) $('stage').scrollIntoView() })
-  stage.setMode(({ loading: 'look', ready: 'look', place: 'place', run: 'watch', done: 'compare', sorry: 'adjust' } as const)[state])
-  if (held?.closest('[hidden]')) $(NEXT[state]).focus({ preventScroll: true })
+  stage.setMode(({ loading: 'look', ready: 'look', place: 'place', adjust: 'adjust', run: 'watch', done: 'compare', sorry: 'adjust' } as const)[state])
+  if (state === 'done') scene()
+  if (held?.closest('[hidden]')) $(state === 'done' && tab !== 'tile' ? `tab-${tab}` : NEXT[state]).focus({ preventScroll: true })
+  follow()
 }
 
 /** Say that something did not work, and leave everything else as it is. */
@@ -60,6 +67,63 @@ function halt() {
   waiting = null
 }
 
+// ---- Going back
+
+/** A screen to go back to: the start with a photo and a mark, or a result. */
+interface Place {
+  state: 'ready' | 'done'
+  floor: Floor | null
+  chosen?: Sample
+  scene: Scene
+}
+/** The screens behind this one. Never more than two: the start, and a result while a new tile is being marked. */
+let trail: Place[] = []
+/** True while the browser is on its way to another entry of its history. */
+let moving = false
+
+const here = (state: Place['state']): Place => ({ state, floor, chosen, scene: stage.keep() })
+
+/** Before marking starts. Only the start and a result are worth coming back to. */
+function leave() {
+  const state = now()
+  if (state === 'ready' || state === 'done') trail.push(here(state))
+  else if (state === 'run' || state === 'sorry') halt()
+}
+
+/** Go back until `left` screens are behind this one. */
+function back(left = trail.length - 1) {
+  const to = trail[left]
+  if (!to) return
+  trail.length = left
+  // A photo that is still being opened must not take over the screen that was asked for.
+  asked++
+  notice()
+  floor = to.floor
+  chosen = to.chosen
+  label()
+  stage.bringBack(to.scene)
+  if (to.state === 'done' && result) enter('done')
+  else { halt(); stage.clear(); rest() }
+  live.textContent = now() === 'done' ? 'Back at the result.' : 'Back at the start. The photo and corners are still here.'
+}
+
+/** Keep one entry in the browser's history for every screen behind this one, so that its own back button works too. */
+function follow() {
+  if (moving) return
+  const depth = history.state?.depth ?? 0
+  if (trail.length > depth) { history.pushState({ depth: depth + 1 }, ''); follow() }
+  else if (trail.length < depth) { moving = true; history.go(trail.length - depth) }
+}
+
+history.replaceState({ depth: 0 }, '')
+addEventListener('popstate', () => {
+  if (moving) moving = false
+  else if ((history.state?.depth ?? 0) < trail.length) return back(history.state?.depth ?? 0)
+  // Going forward is not possible, because that screen is gone. This returns to where the page is.
+  follow()
+})
+$('back').addEventListener('click', () => back())
+
 // ---- Choosing a floor
 
 const link = (text: string, href: string) => { const a = document.createElement('a'); a.href = href; a.textContent = text; return a }
@@ -69,21 +133,27 @@ const credit = (s?: Sample) => $('credit').replaceChildren(...(s ? ['Photo: ', .
 $('people').append(...samples.map((s) => { const li = document.createElement('li'); li.append(`${s.name}: `, ...source(s)); return li }))
 $('credits').addEventListener('click', () => $<HTMLDialogElement>('sources').showModal())
 
+/** Show which floor is open, and whose photo it is. */
+function label() {
+  document.querySelectorAll('#samples button').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.id === chosen?.id)))
+  $('own').classList.toggle('active', !chosen)
+  credit(chosen)
+}
+
 async function choose(open: () => Promise<Floor>, sample?: Sample) {
   const mine = ++asked
   notice()
   try {
     const next = await open()
     if (mine !== asked) return
-    halt()
+    if (sample) { halt(); trail = [] }
+    else leave()
     floor = next
     chosen = sample
-    document.querySelectorAll('#samples button').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.id === sample?.id)))
-    $('own').classList.toggle('active', !sample)
-    credit(sample)
+    label()
     stage.show(floor, sample ? sample.mark.map(([x, y]) => [x * next.scale, y * next.scale] as Point) : [])
     if (sample) rest()
-    else place()
+    else clean()
     live.textContent = sample ? `${sample.name}. One tile is already marked.` : 'Your photo is open. Mark the four corners of one tile.'
   } catch (e) {
     if (mine === asked) notice(e instanceof PhotoError ? e.message : 'That photo didn’t open. Try another one.')
@@ -103,6 +173,7 @@ for (const s of samples) {
 }
 const file = $<HTMLInputElement>('file')
 file.addEventListener('change', () => { const f = file.files?.[0]; file.value = ''; if (f) void choose(() => openFile(f)) })
+$('own-too').addEventListener('click', () => file.click())
 for (const type of ['dragenter', 'dragover', 'dragleave', 'drop'] as const)
   document.addEventListener(type, (e) => {
     e.preventDefault()
@@ -120,8 +191,9 @@ const CROSSED = 'These corners don’t go round a tile yet. Drag them apart, one
 
 function ready() {
   go.disabled = !floor || !marked()
+  $('adjust').hidden = now() === 'adjust'
   $<HTMLButtonElement>('adjust').disabled = $<HTMLButtonElement>('other').disabled = !floor
-  if (stage.mode === 'adjust') hint.textContent = marked() ? ADJUST : CROSSED
+  if (now() === 'adjust') hint.textContent = marked() ? ADJUST : CROSSED
   $<HTMLButtonElement>('undo').disabled = !stage.marks.length
   const left = 4 - stage.marks.length
   $('placed').textContent = left === 4 ? 'Any order works.' : `${left} to go.`
@@ -133,14 +205,17 @@ function ready() {
 /** The photo with its mark, before anything has started. */
 function rest() {
   hint.textContent = firstHint
-  $('adjust').hidden = false
   enter('ready')
   ready()
 }
 
 /** Start marking a new tile on the same photo. */
 function place() {
-  halt()
+  leave()
+  clean()
+}
+
+function clean() {
   notice()
   stage.marks = []
   stage.clear()
@@ -149,17 +224,15 @@ function place() {
 }
 
 function adjust() {
-  halt()
+  leave()
   stage.clear()
-  enter('ready')
-  stage.setMode('adjust')
+  enter('adjust')
   stage.closeUp()
-  $('adjust').hidden = true
   ready()
 }
 
 stage.onMarks = () => {
-  if (app.dataset.state === 'place' && stage.marks.length === 4) {
+  if (now() === 'place' && stage.marks.length === 4) {
     adjust()
     live.textContent = marked() ? 'All four corners are placed. Adjust them, or rebuild the tile.' : CROSSED
   }
@@ -186,6 +259,7 @@ go.addEventListener('click', () => {
   halt()
   notice()
   stage.clear()
+  trail = [here('ready')]
   count = 0
   counted()
   progress('find', 0)
@@ -198,14 +272,14 @@ go.addEventListener('click', () => {
   mine.onerror = () => {
     if (worker !== mine) return
     // The tile is safe once it is on the page. Only the question that was open is lost.
-    if (app.dataset.state === 'done') return stuck()
+    if (result) return stuck()
     halt()
     sorry('Something went wrong', 'The tile could not be rebuilt on this device. A smaller photo may work.', [])
   }
   const rgba = pixels(floor)
   tell({ type: 'rebuild', rgba, w: floor.w, h: floor.h, mark: stage.marks as Quad }, [rgba.buffer])
 })
-$('stop').addEventListener('click', () => { halt(); stage.clear(); rest(); live.textContent = 'Stopped. The photo and corners are still here.' })
+$('stop').addEventListener('click', () => { back(); live.textContent = 'Stopped. The photo and corners are still here.' })
 
 function counted() {
   $('count').textContent = String(count)
@@ -302,7 +376,7 @@ function open(next: Tab) {
 
 /** Show on the photo what the open tab is about. */
 function scene() {
-  if (app.dataset.state !== 'done') return
+  if (now() !== 'done') return
   stage.setMode(tab === 'proof' ? 'spots' : tab === 'wear' && result && !result.wear.doubt ? 'wear' : 'compare')
 }
 

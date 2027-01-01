@@ -27,6 +27,15 @@ export function inOrder(points: Point[]): Quad {
 
 const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v))
 
+/** What the stage shows, kept so that a person can come back to it. */
+export interface Scene {
+  floor: Floor | null
+  marks: Point[]
+  laid: HTMLCanvasElement | null
+  found: { quad: Quad; at: number }[]
+  wipe: number
+}
+
 export class Stage {
   mode: Mode = 'look'
   marks: Point[] = []
@@ -93,6 +102,18 @@ export class Stage {
     this.found = []
     this.wipe = 1
     this.draw()
+  }
+
+  keep(): Scene {
+    // While the opening sweep runs, the divider is on its way to the middle.
+    return { floor: this.floor, marks: this.marks, laid: this.laid, found: this.found, wipe: this.sweep ? 0.5 : this.wipe }
+  }
+
+  bringBack({ wipe, ...scene }: Scene) {
+    Object.assign(this, scene)
+    this.sweep = 0
+    this.setWipe(wipe)
+    this.fit(false)
   }
 
   setMode(mode: Mode) {
@@ -203,7 +224,7 @@ export class Stage {
   placeSquare() {
     if (!this.floor) return
     const { width, height } = this.root.getBoundingClientRect(), r = Math.min(width, height) / 8
-    this.marks = [[-r, -r], [r, -r], [r, r], [-r, r]].map(([x, y]) => this.keep(this.toPhoto([width / 2 + x, height / 2 + y])))
+    this.marks = [[-r, -r], [r, -r], [r, r], [-r, r]].map(([x, y]) => this.within(this.toPhoto([width / 2 + x, height / 2 + y])))
     this.onMarks()
     this.draw()
   }
@@ -262,7 +283,7 @@ export class Stage {
 
   private toPhoto = ([x, y]: Point): Point => [(x - this.view.x) / this.view.k, (y - this.view.y) / this.view.k]
   private toScreen = ([x, y]: Point): Point => [x * this.view.k + this.view.x, y * this.view.k + this.view.y]
-  private keep = ([x, y]: Point): Point => [clamp(x, 0, this.floor!.w - 1), clamp(y, 0, this.floor!.h - 1)]
+  private within = ([x, y]: Point): Point => [clamp(x, 0, this.floor!.w - 1), clamp(y, 0, this.floor!.h - 1)]
 
   /** The part of the stage the photo covers, left to right. */
   private span(): [number, number] {
@@ -339,7 +360,7 @@ export class Stage {
   private place(p: Point) {
     const { w, h } = this.floor!
     if (p[0] < 0 || p[1] < 0 || p[0] > w || p[1] > h) return
-    this.marks = [...this.marks, this.keep(p)]
+    this.marks = [...this.marks, this.within(p)]
     if (this.marks.length === 4) this.marks = inOrder(this.marks)
     this.onMarks()
     this.draw()
@@ -367,7 +388,7 @@ export class Stage {
   private hold(b: HTMLButtonElement, i: number) {
     let start: Point | null = null, from: Point = [0, 0]
     const move = (p: Point) => {
-      this.marks = this.marks.map((m, k) => (k === i ? this.keep(p) : m))
+      this.marks = this.marks.map((m, k) => (k === i ? this.within(p) : m))
       this.onMarks()
       this.draw()
       this.magnify(i)

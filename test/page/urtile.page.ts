@@ -82,7 +82,7 @@ test('an own photo: tap four corners in any order, and get the true design', () 
   await expect.poll(() => state(p)).toBe('place')
   expect(await p.textContent('#credit')).toBe('')
   await tap(p, floor, [[4, 5], [3, 4], [3, 5], [4, 4]])
-  await expect.poll(() => state(p)).toBe('ready')
+  await expect.poll(() => state(p)).toBe('adjust')
   await p.click('#go')
   await settled(p)
   expect(await state(p)).toBe('done')
@@ -317,8 +317,12 @@ test('the tile can be taken away at its real size, with the credit', () => visit
   await p.click('#go')
   await settled(p)
   await p.click('#tab-save')
+  let files = 0
+  p.on('download', () => { files++ })
   // Nothing is assumed about the size.
-  expect(await p.isDisabled('#save-pdf')).toBe(true)
+  await p.click('#save-pdf')
+  expect(await p.evaluate(() => document.activeElement?.id)).toBe('wide')
+  expect(await p.textContent('#dots')).toContain('from 2 to 100 cm')
   // A comma is a decimal sign for many people. It must not turn 7,5 into 75.
   await p.click('#wide'); await p.keyboard.type('7,5')
   await p.click('#high'); await p.keyboard.type('7.5')
@@ -361,11 +365,15 @@ test('the tile can be taken away at its real size, with the credit', () => visit
 
   for (const wrong of ['0', '101', 'abc', '1e1']) {
     await p.fill('#wide', wrong)
-    expect(await p.isDisabled('#save-pdf')).toBe(true)
-    expect(await p.isDisabled('#save-png')).toBe(true)
+    for (const id of ['#save-pdf', '#save-png']) {
+      await p.click(id)
+      expect(await p.evaluate(() => document.activeElement?.id)).toBe('wide')
+    }
     expect(await p.getAttribute('#wide', 'aria-invalid')).toBe('true')
   }
   expect(await p.textContent('#dots')).toContain('from 2 to 100 cm')
+  await p.waitForTimeout(300)
+  expect(files).toBe(3)
 }))
 
 test('an own photo is saved without a credit that is not true, or the size of another tile', () => visit({ reducedMotion: 'reduce' }, async (p) => {
@@ -426,6 +434,121 @@ test('stop really stops, and brings the start back', () => visit({}, async (p) =
   expect(await p.textContent('#hint')).toContain('Every tile in this floor')
   expect(await p.evaluate(() => document.activeElement?.id)).toBe('go')
   await p.waitForTimeout(5500)
+  expect(await state(p)).toBe('ready')
+}))
+
+const depth = (p: Page) => p.evaluate(() => history.state.depth)
+const marks = (p: Page) => canvas(p, 'marked').then((c) => String(c.rgba))
+
+test('back undoes each step, and a result survives marking another tile', () => visit({ reducedMotion: 'reduce' }, async (p) => {
+  expect(await p.isVisible('#back')).toBe(false)
+  const first = await marks(p)
+  // Marking can be given up, and the old mark returns.
+  await p.click('#other')
+  expect(await state(p)).toBe('place')
+  await p.click('#back')
+  expect(await state(p)).toBe('ready')
+  expect(await p.isVisible('#back')).toBe(false)
+  expect(await marks(p)).toBe(first)
+  // So do corners that were moved.
+  await p.click('#adjust')
+  await p.keyboard.press('Shift+ArrowRight')
+  expect(await marks(p)).not.toBe(first)
+  await p.click('#back')
+  expect(await marks(p)).toBe(first)
+
+  await p.click('#go')
+  await settled(p)
+  const tile = String((await canvas(p, 'tile')).rgba), shown = String((await canvas(p, 'photo')).rgba)
+  for (const tab of ['tile', 'proof', 'wear', 'save']) {
+    await p.click(`#tab-${tab}`)
+    expect(await p.isVisible('#back')).toBe(true)
+    await p.locator('.again button').click({ trial: true })
+  }
+  await p.click('#tab-proof')
+  await p.click('.again button')
+  expect(await state(p)).toBe('place')
+  expect(await p.textContent('#back')).toBe('Back to the result')
+  await p.click('#square')
+  expect(await state(p)).toBe('adjust')
+  await p.click('#back')
+  expect(await state(p)).toBe('done')
+  // The same view is open, and it still answers.
+  expect(await p.isVisible('#show-proof')).toBe(true)
+  expect(await p.getAttribute('#stage', 'data-mode')).toBe('spots')
+  // There is still a step behind this one, so the button stays and keeps the keyboard.
+  expect(await p.evaluate(() => document.activeElement?.id)).toBe('back')
+  const fact = await p.textContent('#fact')
+  await p.locator('#pick').click({ position: { x: 20, y: 20 } })
+  await answered(p)
+  expect(await p.textContent('#fact')).not.toBe(fact)
+  await p.click('#tab-tile')
+  expect(String((await canvas(p, 'tile')).rgba)).toBe(tile)
+  await expect.poll(async () => String((await canvas(p, 'photo')).rgba) === shown).toBe(true)
+  await p.click('#back')
+  expect(await state(p)).toBe('ready')
+  expect(await marks(p)).toBe(first)
+  await expect.poll(() => depth(p)).toBe(0)
+}))
+
+test('the back button of the browser goes back inside the page', () => visit({ reducedMotion: 'reduce' }, async (p) => {
+  await p.click('#go')
+  await settled(p)
+  await p.click('.again button')
+  expect(await depth(p)).toBe(2)
+  await p.goBack()
+  await expect.poll(() => state(p)).toBe('done')
+  await p.goBack()
+  await expect.poll(() => state(p)).toBe('ready')
+  // The screen ahead is gone. Going forward changes nothing, and back still works afterwards.
+  await p.evaluate(() => history.forward())
+  await p.waitForTimeout(300)
+  expect([await state(p), await depth(p)]).toEqual(['ready', 0])
+  // Rebuilding from a second mark leaves one step back, not three.
+  await p.click('#go'); await settled(p)
+  await p.click('.again button'); await p.click('#square'); await p.click('#back')
+  expect(await state(p)).toBe('done')
+  // Another floor is a new start, even when the next step follows at once.
+  await p.click('#samples [data-id="55"]')
+  await expect.poll(() => state(p)).toBe('ready')
+  await p.evaluate(() => document.getElementById('adjust')!.click())
+  await expect.poll(() => depth(p)).toBe(1)
+  await p.goBack()
+  await expect.poll(() => state(p)).toBe('ready')
+  expect(await p.getAttribute('#samples [data-id="55"]', 'aria-pressed')).toBe('true')
+}))
+
+test('back from an own photo returns to the floor before it, and back while rebuilding stops', () => visit({}, async (p) => {
+  const first = await marks(p)
+  await p.setInputFiles('#file', await photo(floor))
+  await expect.poll(() => state(p)).toBe('place')
+  expect(await p.textContent('#credit')).toBe('')
+  await p.click('#back')
+  expect(await state(p)).toBe('ready')
+  expect(await p.textContent('#credit')).toContain('Blobelt')
+  expect(await p.getAttribute('#samples [data-id="dresden"]', 'aria-pressed')).toBe('true')
+  expect(await marks(p)).toBe(first)
+  await p.click('#go')
+  await p.click('#back')
+  expect(await state(p)).toBe('ready')
+  await p.waitForTimeout(5500)
+  expect(await state(p)).toBe('ready')
+}))
+
+test('on a phone, back and the own photo are close at hand', () => visit({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' }, async (p) => {
+  const [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.locator('#own-too').tap()])
+  await chooser.setFiles(await photo(floor))
+  await expect.poll(() => state(p)).toBe('place')
+  await p.locator('#back').tap()
+  await p.locator('#go').tap()
+  await settled(p)
+  await p.waitForTimeout(200)
+  // However far down, the way back stays on the screen.
+  await p.locator('.again button').scrollIntoViewIfNeeded()
+  const { top, bottom } = await p.evaluate(() => { const r = document.getElementById('back')!.getBoundingClientRect(); return { top: r.top, bottom: r.bottom } })
+  expect(top).toBeGreaterThanOrEqual(0)
+  expect(bottom).toBeLessThan(667)
+  await p.locator('#back').tap()
   expect(await state(p)).toBe('ready')
 }))
 
@@ -509,7 +632,7 @@ test('works by touch at phone width', () => visit({ viewport: { width: 375, heig
   await expect.poll(() => state(p)).toBe('place')
   await p.evaluate(() => scrollTo(0, 0))
   await tap(p, floor, [[3, 4], [4, 4], [4, 5], [3, 5]], true)
-  await expect.poll(() => state(p)).toBe('ready')
+  await expect.poll(() => state(p)).toBe('adjust')
   for (const c of await p.locator('.corner').all()) expect((await c.boundingBox())!.width).toBeGreaterThanOrEqual(44)
   await p.locator('#go').tap()
   await settled(p)

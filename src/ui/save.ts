@@ -46,6 +46,8 @@ export class Saving {
       // The button stays in place and keeps the keyboard, and ignores a second press.
       if (this.busy.has(button)) return
       notice()
+      // A size is needed to print. For a picture it may be left out, but not be wrong.
+      if (!this.size() && (button === forPrint || (button === forScreen && (wide.value || high.value)))) return this.askSize()
       this.busy.add(button)
       button.setAttribute('aria-disabled', 'true')
       try { say(`${await make()} saved.`) } catch { notice('That file could not be made on this device.') }
@@ -74,15 +76,20 @@ export class Saving {
     return size.every(fits) ? size : null
   }
 
+  /** Point at the field that still needs a size. */
+  private askSize() {
+    const input = fits(read(wide)) ? high : wide
+    input.setAttribute('aria-invalid', 'true')
+    $('dots').textContent = `Fill in a width and a height from ${SMALLEST} to ${LARGEST} cm`
+    input.focus()
+  }
+
   /** Say how sharp the print will be at the size that is filled in. */
   private weigh() {
     const size = this.size(), empty = !wide.value && !high.value
     for (const input of [wide, high]) input.setAttribute('aria-invalid', String(!!input.value && !fits(read(input))))
-    forPrint.disabled = !size
-    // Without any size the tile is saved as a square. A size that makes no sense must not pass unseen.
-    forScreen.disabled = !size && !empty
     if (!size || !this.tile) {
-      $('dots').textContent = empty ? 'Fill in the size to print it' : `Fill in a width and a height from ${SMALLEST} to ${LARGEST} cm`
+      $('dots').textContent = empty ? '' : `Fill in a width and a height from ${SMALLEST} to ${LARGEST} cm`
       $('dots-why').textContent = ''
       return
     }

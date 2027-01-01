@@ -36,17 +36,24 @@
     </section>
 
     <section class="panel" aria-label="What to do">
-      <p class="name">Urtile</p>
+      <div class="top">
+        <button type="button" id="back" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 3.5 6 10l6.5 6.5" /></svg><span id="back-to">Back</span></button>
+        <p class="name">Urtile</p>
+      </div>
       <p class="notice" id="notice" role="alert" hidden></p>
 
-      <div data-when="loading ready place">
+      <div data-when="loading ready">
         <h1>Get the original tile back from a worn floor</h1>
       </div>
+      <div data-when="adjust">
+        <h2>Fit the corners to the tile</h2>
+      </div>
 
-      <div data-when="loading ready" class="fill">
+      <div data-when="loading ready adjust" class="fill">
         <p id="hint">Every tile in this floor is a damaged copy of the same design. Urtile finds them all, lines them up and combines them into the tile as it was laid.</p>
         <div class="actions">
           <button type="button" class="main" id="go" disabled>Rebuild this tile</button>
+          <button type="button" id="own-too">Use your own photo</button>
           <button type="button" id="adjust" disabled>Adjust the corners</button>
           <button type="button" id="other" data-do="another" disabled>Mark another tile</button>
         </div>
@@ -55,7 +62,8 @@
       </div>
 
       <div data-when="place">
-        <p><strong>Tap the four corners of one tile.</strong> <span id="placed">Any order works.</span></p>
+        <h2>Tap the four corners of one tile</h2>
+        <p id="placed">Any order works.</p>
         <p>Pick a tile you can see well. Zoom in first if the tiles look small. If several tiles make up one picture, mark the whole picture.</p>
         <div class="actions">
           <button type="button" id="undo" disabled>Undo last corner</button>
@@ -96,11 +104,10 @@
           </label>
           <p id="sum"></p>
           <canvas class="pattern" id="pattern" role="img" aria-label="The rebuilt tile laid as a new floor"></canvas>
-          <div class="actions"><button type="button" data-do="another">Mark another tile</button></div>
         </div>
 
         <div role="tabpanel" id="show-proof" aria-labelledby="tab-proof" hidden>
-          <p>Pick a spot on the rebuilt tile to see the real tiles behind it.</p>
+          <p>Pick a spot to see the real tiles behind it.</p>
           <div class="probe">
             <div class="pick" id="pick" role="application" tabindex="0" aria-label="The rebuilt tile. Use the arrow keys to move the spot.">
               <canvas id="whole-tile"></canvas>
@@ -135,11 +142,16 @@
           <div role="status"><p class="fact" id="dots"></p><p id="dots-why"></p></div>
           <div class="actions">
             <button type="button" class="main" id="save-pdf">Save at real size to print (PDF)</button>
-            <button type="button" id="save-png">Save the tile (PNG)</button>
-            <button type="button" id="save-jpg">Save before and after (JPG)</button>
+          </div>
+          <h3>Or save a picture</h3>
+          <div class="actions">
+            <button type="button" id="save-png">The tile (PNG)</button>
+            <button type="button" id="save-jpg">Before and after (JPG)</button>
           </div>
           <p id="terms" hidden></p>
         </div>
+
+        <div class="actions again"><button type="button" data-do="another">Mark another tile</button></div>
       </div>
 
       <div data-when="sorry">
