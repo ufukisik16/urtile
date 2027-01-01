@@ -1,0 +1,33 @@
+{
+  "name": "urtile",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "author": "Ufuk Işık",
+  "homepage": "https://ufukisik16.github.io/urtile/",
+  "type": "module",
+  "description": "Photograph a worn patterned floor and get back its original tile.",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "bench": "node bench/run.ts",
+    "check": "tsc --noEmit && vitest run",
+    "bench:marks": "node bench/marks.ts",
+    "test:page": "vite build && vitest run --config test/page/vitest.config.ts",
+    "bench:wear": "node bench/wear.ts"
+  },
+  "devDependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^6.0.3",
+    "@types/node": "^26.6.12",
+    "playwright": "^1.66.1",
+    "sharp": "^0.35.6",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

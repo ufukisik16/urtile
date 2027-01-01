@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Urtile: get the original tile back from a worn floor</title>
+  <meta name="description" content="Mark one tile in a photo of a worn patterned floor. Urtile finds the others and combines them into the tile as it was laid. It runs in your browser.">
+  <meta name="theme-color" content="#1b2945">
+  <meta property="og:title" content="Urtile: get the original tile back from a worn floor">
+  <meta property="og:description" content="Mark one tile in a photo of a worn patterned floor. Urtile finds the others and combines them into the tile as it was laid.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://ufukisik16.github.io/urtile/">
+  <meta property="og:image" content="https://ufukisik16.github.io/urtile/social.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="./src/ui/icon.svg" type="image/svg+xml">
+  <script type="module" src="./src/ui/main.ts"></script>
+</head>
+<body>
+  <main id="app" data-state="loading">
+    <section class="view" aria-label="Photo of the floor">
+      <div class="stage" id="stage" data-mode="look">
+        <canvas class="photo" id="photo" role="img" aria-label="The floor photo"></canvas>
+        <p class="tag old" aria-hidden="true">Today</p>
+        <p class="tag new" aria-hidden="true">As laid</p>
+        <input class="wipe" id="wipe" type="range" min="0" max="100" value="50" aria-label="Divider between the floor today, on the left, and the floor as laid, on the right">
+        <canvas class="loupe" hidden aria-hidden="true"></canvas>
+      </div>
+      <div class="under">
+        <p class="credit"><span id="credit"></span> <button type="button" id="credits">All photo credits</button></p>
+        <div class="zoom" role="group" aria-label="Zoom">
+          <button type="button" id="closer" aria-label="Zoom in">+</button>
+          <button type="button" id="further" aria-label="Zoom out">−</button>
+          <button type="button" id="whole" hidden>Whole photo</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="What to do">
+      <p class="name">Urtile</p>
+      <p class="notice" id="notice" role="alert" hidden></p>
+
+      <div data-when="loading ready place">
+        <h1>Get the original tile back from a worn floor</h1>
+      </div>
+
+      <div data-when="loading ready" class="fill">
+        <p id="hint">Every tile in this floor is a damaged copy of the same design. Urtile finds them all, lines them up and combines them into the tile as it was laid.</p>
+        <div class="actions">
+          <button type="button" class="main" id="go" disabled>Rebuild this tile</button>
+          <button type="button" id="adjust" disabled>Adjust the corners</button>
+          <button type="button" id="other" data-do="another" disabled>Mark another tile</button>
+        </div>
+        <p class="promise">Every pixel comes from the photo. Nothing is made up, and your photo never leaves this device.</p>
+        <figure class="marked"><canvas id="marked" role="img" aria-label="The marked tile, straightened"></canvas><figcaption>The marked tile, straightened</figcaption></figure>
+      </div>
+
+      <div data-when="place">
+        <p><strong>Tap the four corners of one tile.</strong> <span id="placed">Any order works.</span></p>
+        <p>Pick a tile you can see well. Zoom in first if the tiles look small. If several tiles make up one picture, mark the whole picture.</p>
+        <div class="actions">
+          <button type="button" id="undo" disabled>Undo last corner</button>
+          <button type="button" id="square">Place a square instead</button>
+        </div>
+      </div>
+
+      <div data-when="run" class="fill">
+        <p class="count"><span id="count">1</span> <span id="counted">tile found</span></p>
+        <progress id="bar" max="1" value="0" aria-label="Progress"></progress>
+        <ol class="steps" id="steps">
+          <li data-step="find">Finding the copies</li>
+          <li data-step="align">Lining them up</li>
+          <li data-step="combine">Combining them</li>
+        </ol>
+        <div class="actions"><button type="button" id="stop">Stop</button></div>
+        <canvas class="haul" id="haul" aria-hidden="true"></canvas>
+      </div>
+
+      <div data-when="done" class="result fill">
+        <div class="tabs" role="tablist" aria-label="The result">
+          <button type="button" role="tab" id="tab-tile" aria-controls="show-tile" aria-selected="true">Tile</button>
+          <button type="button" role="tab" id="tab-proof" aria-controls="show-proof" aria-selected="false" tabindex="-1">Proof</button>
+          <button type="button" role="tab" id="tab-wear" aria-controls="show-wear" aria-selected="false" tabindex="-1">Wear</button>
+          <button type="button" role="tab" id="tab-save" aria-controls="show-save" aria-selected="false" tabindex="-1">Save</button>
+        </div>
+
+        <p id="doubtful" hidden>The corners may not fit one tile, so this result may be wrong.</p>
+
+        <div role="tabpanel" id="show-tile" aria-labelledby="tab-tile" class="fill">
+          <div class="pair">
+            <figure><canvas id="real" role="img" aria-label="A real tile from the photo"></canvas><figcaption>A tile today</figcaption></figure>
+            <figure><canvas id="tile" role="img" aria-label="The rebuilt tile"></canvas><figcaption>As it was laid</figcaption></figure>
+          </div>
+          <label class="which" for="which">See the real tiles
+            <input id="which" type="range" min="0" value="0">
+            <span class="ends" aria-hidden="true"><span>Clearest</span><span>Least clear</span></span>
+          </label>
+          <p id="sum"></p>
+          <canvas class="pattern" id="pattern" role="img" aria-label="The rebuilt tile laid as a new floor"></canvas>
+          <div class="actions"><button type="button" data-do="another">Mark another tile</button></div>
+        </div>
+
+        <div role="tabpanel" id="show-proof" aria-labelledby="tab-proof" hidden>
+          <p>Pick a spot on the rebuilt tile to see the real tiles behind it.</p>
+          <div class="probe">
+            <div class="pick" id="pick" role="application" tabindex="0" aria-label="The rebuilt tile. Use the arrow keys to move the spot.">
+              <canvas id="whole-tile"></canvas>
+              <canvas id="stripes" hidden></canvas>
+              <span id="ring"></span>
+            </div>
+            <figure><canvas id="rebuilt" role="img" aria-label="The spot on the rebuilt tile"></canvas><figcaption>This spot, rebuilt</figcaption></figure>
+          </div>
+          <div><p class="fact" id="fact"></p><p id="key">They have a yellow frame on the photo.</p></div>
+          <figure><div class="pieces" id="pieces" role="img" aria-label="The same spot on real tiles from the photo, from clearest to least clear"></div>
+            <figcaption class="ends"><span>Clearest real tile</span><span>Least clear</span></figcaption></figure>
+          <p id="split" hidden>Stripes mark parts where fewer than 6 in 10 real tiles agree. Trust those less.</p>
+        </div>
+
+        <div role="tabpanel" id="show-wear" aria-labelledby="tab-wear" tabindex="0" hidden>
+          <p class="fact" id="worn"></p>
+          <p id="worn-why"></p>
+          <div class="legend" id="legend"><span class="ramp"></span><span class="ends"><span>Lines gone</span><span>Lines kept</span></span></div>
+          <div class="pair" id="extremes" hidden>
+            <figure><canvas id="gone" role="img" aria-label="The most worn tile in the photo"></canvas><figcaption>Most worn tile</figcaption></figure>
+            <figure><canvas id="kept" role="img" aria-label="The best kept tile in the photo"></canvas><figcaption>Best kept tile</figcaption></figure>
+          </div>
+        </div>
+
+        <div role="tabpanel" id="show-save" aria-labelledby="tab-save" hidden>
+          <fieldset class="size" aria-describedby="measure">
+            <legend>How large is the real tile?</legend>
+            <label for="wide">Width <span><input id="wide" type="text" inputmode="decimal" autocomplete="off" maxlength="6"> cm</span></label>
+            <label for="high">Height <span><input id="high" type="text" inputmode="decimal" autocomplete="off" maxlength="6"> cm</span></label>
+          </fieldset>
+          <p id="measure">Measure one on the floor, between the same corners you marked. The tile must have right angles.</p>
+          <div role="status"><p class="fact" id="dots"></p><p id="dots-why"></p></div>
+          <div class="actions">
+            <button type="button" class="main" id="save-pdf">Save at real size to print (PDF)</button>
+            <button type="button" id="save-png">Save the tile (PNG)</button>
+            <button type="button" id="save-jpg">Save before and after (JPG)</button>
+          </div>
+          <p id="terms" hidden></p>
+        </div>
+      </div>
+
+      <div data-when="sorry">
+        <h2 id="sorry"></h2>
+        <p id="why"></p>
+        <ul id="tips"></ul>
+        <div class="actions">
+          <button type="button" class="main" id="retry">Adjust the corners</button>
+          <button type="button" data-do="another">Mark another tile</button>
+          <button type="button" id="anyway" hidden>Show the result anyway</button>
+        </div>
+      </div>
+    </section>
+
+    <nav class="floors" aria-label="Choose a floor">
+      <ul id="samples"></ul>
+      <label class="own" id="own"><input type="file" id="file" accept="image/*"><strong>Use your own photo</strong> <span>Choose, drop or take one</span></label>
+    </nav>
+    <p class="live" role="status" id="live"></p>
+  </main>
+  <dialog id="sources" aria-labelledby="sources-title">
+    <h2 id="sources-title">Photo credits</h2>
+    <p>These people photographed the sample floors and shared them on Wikimedia Commons. The photos were made smaller. Where the licence says SA, a tile rebuilt from the photo is under the same licence.</p>
+    <ul id="people"></ul>
+    <p>The typeface is Bricolage Grotesque, under the <a href="./font-licence.txt">SIL Open Font License</a>.</p>
+    <form method="dialog" class="actions"><button class="main">Close</button></form>
+  </dialog>
+</body>
+</html>

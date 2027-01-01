@@ -1,0 +1,407 @@
+[
+ {
+  "id": "dresden",
+  "file": "dresden.jpg",
+  "name": "Entrance hall, Dresden",
+  "use": "development",
+  "tile": [
+   [
+    721.9,
+    469.8
+   ],
+   [
+    879.4,
+    469.8
+   ],
+   [
+    880.6,
+    609.3
+   ],
+   [
+    721.9,
+    608.0
+   ]
+  ],
+  "author": "Jörg Blobelt",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:20070916355DR_Dresden-L%C3%B6btau_Klingestra%C3%9Fe_7_Fliesen.jpg"
+ },
+ {
+  "id": "3",
+  "file": "03.jpg",
+  "name": "Landing, Butsems floor",
+  "use": "test",
+  "tile": [
+   [
+    1078.2,
+    954.5
+   ],
+   [
+    1249.9,
+    950.8
+   ],
+   [
+    1262.8,
+    1078.2
+   ],
+   [
+    1080.0,
+    1083.7
+   ]
+  ],
+  "author": "CamillaStrong",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/w/index.php?curid=159786490"
+ },
+ {
+  "id": "7",
+  "file": "07.jpg",
+  "name": "Star floor, Tunis",
+  "use": "test",
+  "tile": [
+   [
+    919.4,
+    1310.8
+   ],
+   [
+    1087.4,
+    1248.0
+   ],
+   [
+    1205.6,
+    1386.5
+   ],
+   [
+    1019.1,
+    1462.2
+   ]
+  ],
+  "author": "Youssefbensaad",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/Special:Redirect/page/133896952"
+ },
+ {
+  "id": "9",
+  "file": "09.jpg",
+  "name": "Doorway, Tunis",
+  "use": "development",
+  "tile": [
+   [
+    862.2,
+    559.4
+   ],
+   [
+    1161.3,
+    559.4
+   ],
+   [
+    1155.7,
+    849.3
+   ],
+   [
+    856.6,
+    847.4
+   ]
+  ],
+  "author": "Youssefbensaad",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/w/index.php?curid=133951985"
+ },
+ {
+  "id": "10",
+  "file": "10.jpg",
+  "name": "Compass floor, Tunis",
+  "use": "development",
+  "tile": [
+   [
+    614.8,
+    345.2
+   ],
+   [
+    987.7,
+    347.1
+   ],
+   [
+    987.7,
+    720.0
+   ],
+   [
+    603.7,
+    716.3
+   ]
+  ],
+  "author": "Youssefbensaad",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/w/index.php?curid=133951983"
+ },
+ {
+  "id": "11",
+  "file": "11.jpg",
+  "name": "Cross floor, Tunis",
+  "use": "test",
+  "tile": [
+   [
+    1299.7,
+    618.5
+   ],
+   [
+    1513.9,
+    618.5
+   ],
+   [
+    1513.9,
+    838.2
+   ],
+   [
+    1301.6,
+    841.9
+   ]
+  ],
+  "author": "Youssefbensaad",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/w/index.php?curid=133951982"
+ },
+ {
+  "id": "20",
+  "file": "20.jpg",
+  "name": "Doorstep, Perpignan",
+  "use": "test",
+  "tile": [
+   [
+    726.6,
+    797.5
+   ],
+   [
+    847.7,
+    827.1
+   ],
+   [
+    886.1,
+    939.3
+   ],
+   [
+    754.7,
+    908.3
+   ]
+  ],
+  "author": "Drong~commonswiki",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/w/index.php?curid=70580580"
+ },
+ {
+  "id": "49",
+  "file": "49.jpg",
+  "name": "Cube floor",
+  "use": "test",
+  "tile": [
+   [
+    890,
+    530
+   ],
+   [
+    1067,
+    550
+   ],
+   [
+    1132,
+    693
+   ],
+   [
+    955,
+    668
+   ]
+  ],
+  "author": "CapozziBruno",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/w/index.php?curid=51744513"
+ },
+ {
+  "id": "51",
+  "file": "51.jpg",
+  "name": "Church floor, Camamu",
+  "use": "test",
+  "tile": [
+   [
+    961,
+    2808
+   ],
+   [
+    1277,
+    2810
+   ],
+   [
+    1460,
+    2932
+   ],
+   [
+    1128,
+    2930
+   ]
+  ],
+  "author": "Carlotajoaquina9",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/w/index.php?curid=153692060"
+ },
+ {
+  "id": "55",
+  "file": "55.jpg",
+  "name": "Star floor, Rincão",
+  "use": "test",
+  "tile": [
+   [
+    763.6,
+    632.1
+   ],
+   [
+    1058.9,
+    533.2
+   ],
+   [
+    1180.0,
+    809.3
+   ],
+   [
+    875.8,
+    915.7
+   ]
+  ],
+  "author": "Elizênio",
+  "licence": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/w/index.php?curid=181566347"
+ },
+ {
+  "id": "57",
+  "file": "57.jpg",
+  "name": "Carved pavement, Pelotas",
+  "use": "test",
+  "tile": [
+   [
+    936.4,
+    457.8
+   ],
+   [
+    1152.0,
+    419.4
+   ],
+   [
+    1186.0,
+    676.4
+   ],
+   [
+    968.8,
+    708.9
+   ]
+  ],
+  "author": "Eugenio Hansen, OFS",
+  "licence": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/w/index.php?curid=19163659"
+ },
+ {
+  "id": "59",
+  "file": "59.jpg",
+  "name": "Hexagon pavement, Pelotas",
+  "use": "test",
+  "tile": [
+   [
+    1017.6,
+    311.6
+   ],
+   [
+    1311.5,
+    231.9
+   ],
+   [
+    1345.5,
+    567.1
+   ],
+   [
+    1057.5,
+    617.3
+   ]
+  ],
+  "author": "Eugenio Hansen, OFS",
+  "licence": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/w/index.php?curid=19163658"
+ },
+ {
+  "id": "60",
+  "file": "60.jpg",
+  "name": "Crazy pavement, Pelotas",
+  "use": "test",
+  "tile": [
+   [
+    974.8,
+    699.1
+   ],
+   [
+    1343.0,
+    693.2
+   ],
+   [
+    1360.7,
+    994.4
+   ],
+   [
+    964.9,
+    998.4
+   ]
+  ],
+  "author": "Eugenio Hansen, OFS",
+  "licence": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/w/index.php?curid=19163660"
+ },
+ {
+  "id": "61",
+  "file": "61.jpg",
+  "name": "Red and white pavement, Pelotas",
+  "use": "test",
+  "tile": [
+   [
+    941.3,
+    836.9
+   ],
+   [
+    1307.5,
+    836.9
+   ],
+   [
+    1337.1,
+    1134.3
+   ],
+   [
+    943.2,
+    1134.3
+   ]
+  ],
+  "author": "Eugenio Hansen, OFS",
+  "licence": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/w/index.php?curid=19163661"
+ },
+ {
+  "id": "62",
+  "file": "62.jpg",
+  "name": "Church cubes, Itacaré",
+  "use": "test",
+  "tile": [
+   [
+    1038.7,
+    466.9
+   ],
+   [
+    1216.1,
+    468.7
+   ],
+   [
+    1313.8,
+    599.0
+   ],
+   [
+    1132.8,
+    599.0
+   ]
+  ],
+  "author": "Friduxa",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/w/index.php?curid=122873300"
+ }
+]
