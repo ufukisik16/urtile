@@ -87,7 +87,7 @@ export function sortDesign(tile: Tile): Sorted {
  * So the bold edges of each tile say how blurred the photo is there. The new tile gets that same blur,
  * and what is then still missing from the faint lines is wear.
  */
-export function measureWear(photo: Photo, copies: Copy[], tile: Tile, laid = layFloor(photo, copies, tile)): Wear {
+export function measureWear(photo: Photo, copies: Copy[], tile: Tile, laid = layFloor(photo, copies, tile, true)): Wear {
   const fresh = openPhoto(laid, photo.w, photo.h), n = SIZE, { kind, weight, grey } = sortDesign(tile)
   // Every tile is measured twice, on two halves laid out like a chessboard, so each half sees the whole tile.
   // The halves share no pixels, not even those that tell the blur. So what they agree on is not a shared mistake.

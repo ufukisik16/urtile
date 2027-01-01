@@ -34,10 +34,10 @@ npm run dev     # then open the address it prints
 
 1. **Find.** The marked tile gives the angle of the floor. Urtile steps to each neighbour, compares it in light and colour, in all four turns, and carries on from there.
 2. **Line up.** Each copy is moved, a fraction of a pixel at a time, until its lines sit on those of the others.
-3. **Combine.** The copies are averaged. A pixel counts less where it strays from the other tiles, so stains and cracks fade out. Faint lines that most tiles have lost come out pale. If the wear can be measured, they are strengthened to match the best-kept tiles.
+3. **Combine.** The copies are averaged. A pixel counts less where it strays from the other tiles, so stains and cracks fade out. Blurred and distant tiles don't soften the result, because the clearest tiles set how strong the detail is. Faint lines that most tiles have lost come out pale. If the wear can be measured, they are strengthened to match the best-kept tiles.
 4. **Check.** If the copies don't lie side by side, the corners probably didn't fit one tile, and the page says so. This catches most bad marks, not all.
 
-The engine is about 1,400 lines of TypeScript with no dependencies. The page, the tests and the scores below all use the same code. See the [architecture](docs/architecture.md) for how it is built.
+The engine is about 1,500 lines of TypeScript with no dependencies. The page, the tests and the scores below all use the same code. See the [architecture](docs/architecture.md) for how it is built.
 
 ## The test
 
@@ -47,7 +47,7 @@ That was the first version, written in Python, and the step that lines the tiles
 
 - **A plain average scores just as well.** Finding the tiles and lining them up does the work. Fading out the stains only makes the tile look better.
 - **A well-kept floor has little to gain.** One good tile is then almost as good as the rebuilt one.
-- **The wear map is careful.** On drawn floors, where the true wear is known, it follows the truth at 0.97 or better, where 1 is perfect. On real floors it showed a map on 5 of 15, and only the floor above has a clearly worn area. See [how far to trust it](docs/wear-results.md).
+- **The wear map is careful.** On drawn floors, where the true wear is known, it follows the truth at 0.98 or better, where 1 is perfect. On real floors it showed a map on 6 of 15, and only the floor above has a clearly worn area. See [how far to trust it](docs/wear-results.md).
 
 To repeat the checks:
 
@@ -56,6 +56,7 @@ npm run check         # check the types and test the engine, about a minute and 
 npm run test:page     # use the built page in three browsers
 npm run bench         # score all 15 floors
 npm run bench:marks   # see what badly marked corners do
+npm run bench:laid    # compare the new floor with the real one
 npm run bench:wear    # check the wear map, the faint lines and the proof
 ```
 
@@ -65,6 +66,7 @@ Run `npx playwright install` once before `test:page`.
 
 - The floor must be flat, with at least 12 whole tiles of the same design. With few tiles, some noise stays in the result.
 - The print is as sharp as the photo. A 20 cm tile from the floor above has about 20 dots per inch, which looks soft up close. The page tells you before you save.
+- On carved floors the result is softer than the photo, because the bright rims of raised lines differ from tile to tile.
 - Tiles without right angles, such as diamonds, are rebuilt, but not printed in their true shape.
 - It hasn't been tried on a real phone yet, only at phone size on a computer, and no PDF has been printed on paper.
 - The tiles in the test photos were marked during development, not by new users.

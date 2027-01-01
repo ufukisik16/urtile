@@ -55,16 +55,19 @@ export function blur(src: Plane, sigma: number): Plane {
     const o = y * w
     for (let i = 0; i < w + 2 * r; i++) line[i] = src.data[o + Math.min(w - 1, Math.max(0, i - r))]
     for (let x = 0; x < w; x++) {
-      let s = 0
-      for (let i = 0; i < k.length; i++) s += k[i] * line[x + i]
+      // Both sides of the kernel are the same, so each weight serves two pixels.
+      let s = k[r] * line[x + r]
+      for (let i = 1; i <= r; i++) s += k[r + i] * (line[x + r - i] + line[x + r + i])
       mid[o + x] = s
     }
   }
   for (let y = 0; y < h; y++) {
     const o = y * w
-    for (let i = -r; i <= r; i++) {
-      const p = Math.min(h - 1, Math.max(0, y + i)) * w, f = k[i + r]
-      for (let x = 0; x < w; x++) out.data[o + x] += f * mid[p + x]
+    const sum = out.data, middle = k[r]
+    for (let x = 0; x < w; x++) sum[o + x] = middle * mid[o + x]
+    for (let i = 1; i <= r; i++) {
+      const p = Math.max(0, y - i) * w, q = Math.min(h - 1, y + i) * w, f = k[r + i]
+      for (let x = 0; x < w; x++) sum[o + x] += f * (mid[p + x] + mid[q + x])
     }
   }
   return out

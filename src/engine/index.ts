@@ -69,9 +69,9 @@ export function rebuild(photo: Photo, mark: Quad, { progress, hide, enough = ENO
   step('align')(0)
   const { copies: aligned, design } = register(photo, found, WORK, step('align'))
   if (aligned.length < enough) return { ok: false, reason: 'few', found: aligned.length }
-  const { copies, crispness } = judge(aligned, design), used = closest(copies, enough)
+  const copies = judge(aligned, design), used = closest(copies, enough)
   step('combine')(0)
-  const side = photoSize(used), mean = combine(photo, used, outputSize(side), { crispness }, (share) => step('combine')(share * 0.6))
+  const side = photoSize(used), mean = combine(photo, used, outputSize(side), {}, (share) => step('combine')(share * 0.6))
   const finished = finish(photo, copies, used, mean)
   step('combine')(1)
   return { ok: true, ...finished, mean, side, copies, used, found: found.length, solid: solidity(photo, copies), design }

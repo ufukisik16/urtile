@@ -32,7 +32,7 @@ test('judging puts back a tile that was matched a quarter turn and two pixels of
   const photo = openPhoto(draw({ ...flat, design }), flat.w, flat.h), n = 160
   const wrong = { ...at(3), matrix: multiply(multiply(at(3).matrix, turnMatrix(1)), shiftMatrix(2 / n, -1 / n)), turn: 1 }
   const copies = [at(0), at(1), at(2), wrong].map((c) => ({ ...c, planes: level(read(photo, c.matrix, n)) }))
-  const judged = judge(copies, copies[0].planes).copies.map((c) => ({ turn: c.turn, light: read(photo, c.matrix, n)[0].data }))
+  const judged = judge(copies, copies[0].planes).map((c) => ({ turn: c.turn, light: read(photo, c.matrix, n)[0].data }))
   expect(gap(read(photo, wrong.matrix, n)[0].data, read(photo, at(0).matrix, n)[0].data)).toBeGreaterThan(5)
   expect(new Set(judged.map((c) => c.turn)).size).toBe(1)
   for (const c of judged) expect(gap(c.light, judged[0].light)).toBeLessThan(1.5)
@@ -49,14 +49,19 @@ test('nudge finds a known turn and shift', () => {
   expect(nudge(detail, turn(moved, 1), [0, 1, 2, 3])).toMatchObject({ dx: 2, dy: -1, turn: 3 })
 })
 
-test('sharpening strengthens lines and leaves plain areas alone', () => {
-  const photo = openPhoto(draw(flat), flat.w, flat.h), copies = [0, 1, 2, 3].map(at), n = 160
-  const soft = combine(photo, copies, n), crisp = combine(photo, copies, n, { crispness: 1.5 })
-  const pixel = (t: typeof soft, u: number, v: number) => t.light.data[Math.floor(v * n) * n + Math.floor(u * n)]
-  // The thin line at v = 0.12 gets darker against the cream next to it.
-  expect(pixel(soft, 0.8, 0.12) - pixel(crisp, 0.8, 0.12)).toBeGreaterThan(8)
-  expect(Math.abs(pixel(soft, 0.68, 0.34) - pixel(crisp, 0.68, 0.34))).toBeLessThan(1)
-  expect(lopsided(0.8, 0.12)).toEqual([40, 45, 70])
+test('blurred and hazy tiles do not make the result soft or pale', () => {
+  // Two tiles are clear. The other two lie behind a haze that takes half of the contrast, and out of focus.
+  const clear = draw(flat), hazy = draw({ ...flat, damage: (c) => c.map((v) => v * 0.5 + 60) as [number, number, number] })
+  const planes = [0, 1, 2].map((k) => blur(plane(flat.w, flat.h, Float32Array.from({ length: flat.w * flat.h }, (_, i) => hazy[i * 4 + k])), 2))
+  const rgba = clear.map((v, p) => (p % 4 < 3 && (p >> 2) % flat.w > 330 ? planes[p % 4].data[p >> 2] : v))
+  const photo = openPhoto(rgba, flat.w, flat.h), n = 160, copies = [0, 1, 2, 3].map(at), truth = read(photo, at(0).matrix, n)[0]
+  // The thin line at v = 0.12 against the cream next to it.
+  const line = (t: { data: Float32Array }) => t.data[Math.floor(0.19 * n) * n + Math.floor(0.8 * n)] - t.data[Math.floor(0.12 * n) * n + Math.floor(0.8 * n)]
+  const whole = combine(photo, copies, n).light, average = combine(photo, copies, n, { plain: true }).light
+  expect(line(average) / line(truth)).toBeLessThan(0.75)
+  expect(line(whole) / line(truth)).toBeGreaterThan(0.85)
+  expect(line(whole) / line(truth)).toBeLessThan(1.1)
+  expect(gap(whole.data, truth.data)).toBeLessThan(0.8 * gap(average.data, truth.data))
 })
 
 test('distant tiles are left out only when enough near ones remain', () => {
